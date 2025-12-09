@@ -14,6 +14,25 @@ class ReportGenerator:
         """Initialize the report generator"""
         self.logger = logging.getLogger(__name__)
     
+    def format_money(self, amount: float, is_fee: bool = False) -> str:
+        """
+        Format money amount with dollar sign and proper formatting
+        
+        Args:
+            amount: Amount to format
+            is_fee: If True, format as negative for fees
+            
+        Returns:
+            Formatted money string (e.g., "$1,234.56" or "-$25.50")
+        """
+        if is_fee and amount > 0:
+            # Make fees negative to represent them as costs/deductions
+            formatted = f"-${amount:,.2f}"
+        else:
+            formatted = f"${amount:,.2f}"
+        
+        return formatted
+    
     def generate_csv_report_individual_payouts(self, individual_payout_data: List[Dict], output_file: str = None) -> str:
         """
         Generate CSV report with individual payouts (one row per payout)
@@ -51,12 +70,12 @@ class ReportGenerator:
             row = {
                 'location_name': payout['location_name'],
                 'date': payout['date'],
-                'gross_sales': f"{payout['gross_sales']:.2f}",
-                'refunds': f"{payout['refunds']:.2f}",
-                'net_sales': f"{payout['net_sales']:.2f}",
-                'total_collected': f"{payout['total_collected']:.2f}",
-                'fees': f"{payout['fees']:.2f}",
-                'deposit': f"{payout['deposit']:.2f}"
+                'gross_sales': self.format_money(payout['gross_sales']),
+                'refunds': self.format_money(payout['refunds']),
+                'net_sales': self.format_money(payout['net_sales']),
+                'total_collected': self.format_money(payout['total_collected']),
+                'fees': self.format_money(payout['fees'], is_fee=True),
+                'deposit': self.format_money(payout['deposit'])
             }
             rows.append(row)
         
@@ -111,12 +130,12 @@ class ReportGenerator:
                 row = {
                     'location_name': location_name,
                     'date': date,
-                    'gross_sales': f"{metrics['gross_sales']:.2f}",
-                    'refunds': f"{metrics['refunds']:.2f}",
-                    'net_sales': f"{metrics['net_sales']:.2f}",
-                    'total_collected': f"{metrics['total_collected']:.2f}",
-                    'fees': f"{metrics['fees']:.2f}",
-                    'deposit': f"{metrics['deposit']:.2f}"
+                    'gross_sales': self.format_money(metrics['gross_sales']),
+                    'refunds': self.format_money(metrics['refunds']),
+                    'net_sales': self.format_money(metrics['net_sales']),
+                    'total_collected': self.format_money(metrics['total_collected']),
+                    'fees': self.format_money(metrics['fees'], is_fee=True),
+                    'deposit': self.format_money(metrics['deposit'])
                 }
                 rows.append(row)
         
@@ -192,30 +211,30 @@ class ReportGenerator:
             
             for payout in data['payouts']:
                 report_lines.append(f"  Date: {payout['date']} | Payout ID: {payout['payout_id']}")
-                report_lines.append(f"    Gross Sales: ${payout['gross_sales']:>10.2f}")
-                report_lines.append(f"    Refunds:     ${payout['refunds']:>10.2f}")
-                report_lines.append(f"    Net Sales:   ${payout['net_sales']:>10.2f}")
-                report_lines.append(f"    Fees:        ${payout['fees']:>10.2f}")
-                report_lines.append(f"    Deposit:     ${payout['deposit']:>10.2f}")
+                report_lines.append(f"    Gross Sales: {self.format_money(payout['gross_sales']):>15}")
+                report_lines.append(f"    Refunds:     {self.format_money(payout['refunds']):>15}")
+                report_lines.append(f"    Net Sales:   {self.format_money(payout['net_sales']):>15}")
+                report_lines.append(f"    Fees:        {self.format_money(payout['fees'], is_fee=True):>15}")
+                report_lines.append(f"    Deposit:     {self.format_money(payout['deposit']):>15}")
                 report_lines.append("")
             
             report_lines.append(f"  Location Totals ({len(data['payouts'])} payouts):")
-            report_lines.append(f"    Gross Sales: ${data['gross_sales']:>10.2f}")
-            report_lines.append(f"    Refunds:     ${data['refunds']:>10.2f}")
-            report_lines.append(f"    Net Sales:   ${data['gross_sales'] - data['refunds']:>10.2f}")
-            report_lines.append(f"    Fees:        ${data['fees']:>10.2f}")
-            report_lines.append(f"    Deposit:     ${data['deposit']:>10.2f}")
+            report_lines.append(f"    Gross Sales: {self.format_money(data['gross_sales']):>15}")
+            report_lines.append(f"    Refunds:     {self.format_money(data['refunds']):>15}")
+            report_lines.append(f"    Net Sales:   {self.format_money(data['gross_sales'] - data['refunds']):>15}")
+            report_lines.append(f"    Fees:        {self.format_money(data['fees'], is_fee=True):>15}")
+            report_lines.append(f"    Deposit:     {self.format_money(data['deposit']):>15}")
             report_lines.append("")
         
         # Grand totals
         report_lines.append("GRAND TOTALS")
         report_lines.append("=" * 20)
         report_lines.append(f"Total Payouts: {total_payouts}")
-        report_lines.append(f"Gross Sales: ${total_gross:>10.2f}")
-        report_lines.append(f"Refunds:     ${total_refunds:>10.2f}")
-        report_lines.append(f"Net Sales:   ${total_gross - total_refunds:>10.2f}")
-        report_lines.append(f"Fees:        ${total_fees:>10.2f}")
-        report_lines.append(f"Deposit:     ${total_deposit:>10.2f}")
+        report_lines.append(f"Gross Sales: {self.format_money(total_gross):>15}")
+        report_lines.append(f"Refunds:     {self.format_money(total_refunds):>15}")
+        report_lines.append(f"Net Sales:   {self.format_money(total_gross - total_refunds):>15}")
+        report_lines.append(f"Fees:        {self.format_money(total_fees, is_fee=True):>15}")
+        report_lines.append(f"Deposit:     {self.format_money(total_deposit):>15}")
         
         # Calculate fee percentage
         if total_gross > 0:
@@ -280,11 +299,11 @@ class ReportGenerator:
             
             for date, metrics in sorted(date_data.items()):
                 report_lines.append(f"  {date}:")
-                report_lines.append(f"    Gross Sales: ${metrics['gross_sales']:>10.2f}")
-                report_lines.append(f"    Refunds:     ${metrics['refunds']:>10.2f}")
-                report_lines.append(f"    Net Sales:   ${metrics['net_sales']:>10.2f}")
-                report_lines.append(f"    Fees:        ${metrics['fees']:>10.2f}")
-                report_lines.append(f"    Deposit:     ${metrics['deposit']:>10.2f}")
+                report_lines.append(f"    Gross Sales: {self.format_money(metrics['gross_sales']):>15}")
+                report_lines.append(f"    Refunds:     {self.format_money(metrics['refunds']):>15}")
+                report_lines.append(f"    Net Sales:   {self.format_money(metrics['net_sales']):>15}")
+                report_lines.append(f"    Fees:        {self.format_money(metrics['fees'], is_fee=True):>15}")
+                report_lines.append(f"    Deposit:     {self.format_money(metrics['deposit']):>15}")
                 report_lines.append("")
                 
                 location_gross += metrics['gross_sales']
@@ -293,11 +312,11 @@ class ReportGenerator:
                 location_deposit += metrics['deposit']
             
             report_lines.append(f"  Location Totals:")
-            report_lines.append(f"    Gross Sales: ${location_gross:>10.2f}")
-            report_lines.append(f"    Refunds:     ${location_refunds:>10.2f}")
-            report_lines.append(f"    Net Sales:   ${location_gross - location_refunds:>10.2f}")
-            report_lines.append(f"    Fees:        ${location_fees:>10.2f}")
-            report_lines.append(f"    Deposit:     ${location_deposit:>10.2f}")
+            report_lines.append(f"    Gross Sales: {self.format_money(location_gross):>15}")
+            report_lines.append(f"    Refunds:     {self.format_money(location_refunds):>15}")
+            report_lines.append(f"    Net Sales:   {self.format_money(location_gross - location_refunds):>15}")
+            report_lines.append(f"    Fees:        {self.format_money(location_fees, is_fee=True):>15}")
+            report_lines.append(f"    Deposit:     {self.format_money(location_deposit):>15}")
             report_lines.append("")
             
             total_gross += location_gross
@@ -308,11 +327,11 @@ class ReportGenerator:
         # Grand totals
         report_lines.append("GRAND TOTALS")
         report_lines.append("=" * 20)
-        report_lines.append(f"Gross Sales: ${total_gross:>10.2f}")
-        report_lines.append(f"Refunds:     ${total_refunds:>10.2f}")
-        report_lines.append(f"Net Sales:   ${total_gross - total_refunds:>10.2f}")
-        report_lines.append(f"Fees:        ${total_fees:>10.2f}")
-        report_lines.append(f"Deposit:     ${total_deposit:>10.2f}")
+        report_lines.append(f"Gross Sales: {self.format_money(total_gross):>15}")
+        report_lines.append(f"Refunds:     {self.format_money(total_refunds):>15}")
+        report_lines.append(f"Net Sales:   {self.format_money(total_gross - total_refunds):>15}")
+        report_lines.append(f"Fees:        {self.format_money(total_fees, is_fee=True):>15}")
+        report_lines.append(f"Deposit:     {self.format_money(total_deposit):>15}")
         
         # Calculate fee percentage
         if total_gross > 0:
